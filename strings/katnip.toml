@@ -1,0 +1,9 @@
+[package]
+name = "strings"
+version = "0.1.0"
+description = "String helpers for Katnip: case conversion and case-sensitive compare, substring, indexOf, count, replace, trim, pad, repeat, reverse, split and join."
+license = "Apache-2.0"
+
+[library]
+entry = "src/lib.knip"
+namespace = "strings"

@@ -1,0 +1,7 @@
+import "../src/lib.knip" as strings;
+
+sprite Sprite {
+    events.onFlag() {
+        looks.say(strings.replace(strings.trim("  hello world  "), "world", "katnip"));
+    }
+}

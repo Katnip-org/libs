@@ -1,0 +1,186 @@
+#> strings ~ string helpers <#
+
+public CHARS: list<str> = import("../assets/chars.json");
+public UPPER_OFFSET: num = 68; # CHARS index of "A" minus index of "a"
+private LOWER: str = "abcdefghijklmnopqrstuvwxyz";
+private UPPER: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+private SPACE: str = " \t\n\r";
+private ALPHA_BEFORE: list<str> = ["", "A", "AB", "ABC", "ABCD", "ABCDE", "ABCDEF", "ABCDEFG", "ABCDEFGH", "ABCDEFGHI", "ABCDEFGHIJ", "ABCDEFGHIJK", "ABCDEFGHIJKL", "ABCDEFGHIJKLM", "ABCDEFGHIJKLMN", "ABCDEFGHIJKLMNO", "ABCDEFGHIJKLMNOP", "ABCDEFGHIJKLMNOPQ", "ABCDEFGHIJKLMNOPQR", "ABCDEFGHIJKLMNOPQRS", "ABCDEFGHIJKLMNOPQRST", "ABCDEFGHIJKLMNOPQRSTU", "ABCDEFGHIJKLMNOPQRSTUV", "ABCDEFGHIJKLMNOPQRSTUVW", "ABCDEFGHIJKLMNOPQRSTUVWX", "ABCDEFGHIJKLMNOPQRSTUVWXY"];
+private ALPHA_AFTER: list<str> = ["BCDEFGHIJKLMNOPQRSTUVWXYZ", "CDEFGHIJKLMNOPQRSTUVWXYZ", "DEFGHIJKLMNOPQRSTUVWXYZ", "EFGHIJKLMNOPQRSTUVWXYZ", "FGHIJKLMNOPQRSTUVWXYZ", "GHIJKLMNOPQRSTUVWXYZ", "HIJKLMNOPQRSTUVWXYZ", "IJKLMNOPQRSTUVWXYZ", "JKLMNOPQRSTUVWXYZ", "KLMNOPQRSTUVWXYZ", "LMNOPQRSTUVWXYZ", "MNOPQRSTUVWXYZ", "NOPQRSTUVWXYZ", "OPQRSTUVWXYZ", "PQRSTUVWXYZ", "QRSTUVWXYZ", "RSTUVWXYZ", "STUVWXYZ", "TUVWXYZ", "UVWXYZ", "VWXYZ", "WXYZ", "XYZ", "YZ", "Z", ""];
+
+
+public proc isUpper(@warp, self: str) -> bool {
+    if (!LOWER.contains(self)) { return false; }
+
+    private wasCostume: num = looks.costume("number");
+    private result = false;
+
+    private n = CHARS.indexOf(self); # finds the lower-case entry either way
+    if (n == 0) {
+        n = CHARS.indexOf("?");
+    }
+    if (n >= 2 && n <= 27) {
+        looks.switchCostume(Str(2));
+        looks.switchCostume(ALPHA_BEFORE[n - 1] + self + ALPHA_AFTER[n - 1]);
+        if (looks.costume("number") == 1) {
+            result = true;
+        } else {
+            result = false;
+        }
+    }
+
+    looks.switchCostume(Str(wasCostume));
+    return result;
+}
+
+public proc isLower(@lower = "builds", self: str) -> bool {
+    return !isUpper(self);
+}
+
+public proc isAlpha(@lower = "builds", self: str) -> bool {
+    return LOWER.contains(self);
+}
+
+# Case-sensitive ==
+public proc strictEquals(self: str, other: str) -> bool {
+    if (!(len(self) == len(other))) { return false; }
+    for (i, len(self)) {
+        if (!(self[i] == other[i])) { return false; }
+        if (isAlpha(self[i])) {
+            if (!(isUpper(self[i]) == isUpper(other[i]))) { return false; }
+        }
+    }
+    return true;
+}
+
+# Scratch has no case-sensitive compare, so map each letter by its position in the alphabet.
+proc mapToCase(string: str, to: str) -> str {
+    private out: str = "";
+    for (char, string) {
+        private k: num = 1;
+        while (k <= 26 && !(char == LOWER[k])) { k += 1; }
+        if (k <= 26) { out = out + to[k]; } else { out = out + char; }
+    }
+    return out;
+}
+
+# Characters `from` through `to`, inclusive, clamped to the string.
+public proc substring(self: str, from: num, to: num) -> str {
+    private out: str = "";
+    private i: num = from;
+    if (i < 1) { i = 1; }
+    while (i <= to && i <= len(self)) {
+        out = out + self[i];
+        i += 1;
+    }
+    return out;
+}
+
+public proc upper(self: str) -> str { return mapToCase(self, UPPER); }
+public proc lower(self: str) -> str { return mapToCase(self, LOWER); }
+
+# Position of the first `sub` at or after `from`, or 0 if absent.
+public proc indexOf(self: str, sub: str, from: num = 1) -> num {
+    private n: num = len(sub);
+    private i: num = from;
+    while (i <= len(self) - n + 1) {
+        if (self[i] == sub[1]) {
+            if (substring(self, i, i + n - 1) == sub) { return i; }
+        }
+        i += 1;
+    }
+    return 0;
+}
+
+public proc startsWith(self: str, prefix: str) -> bool {
+    return substring(self, 1, len(prefix)) == prefix;
+}
+
+public proc endsWith(self: str, suffix: str) -> bool {
+    return substring(self, len(self) - len(suffix) + 1, len(self)) == suffix;
+}
+
+# Non-overlapping occurrences of `sub`.
+public proc count(self: str, sub: str) -> num {
+    private total: num = 0;
+    if (len(sub) == 0) { return 0; }
+    private at: num = indexOf(self, sub);
+    while (at > 0) {
+        total += 1;
+        at = indexOf(self, sub, at + len(sub));
+    }
+    return total;
+}
+
+# Every occurrence of `old` becomes `new`.
+public proc replace(self: str, old: str, new: str) -> str {
+    if (len(old) == 0) { return self; }
+    private out: str = "";
+    private start: num = 1;
+    private at: num = indexOf(self, old);
+    while (at > 0) {
+        out = out + substring(self, start, at - 1) + new;
+        start = at + len(old);
+        at = indexOf(self, old, start);
+    }
+    return out + substring(self, start, len(self));
+}
+
+public proc trim(self: str) -> str {
+    private a: num = 1;
+    private b: num = len(self);
+    while (a <= b && SPACE.contains(self[a])) { a += 1; }
+    while (b >= a && SPACE.contains(self[b])) { b -= 1; }
+    return substring(self, a, b);
+}
+
+public proc repeat(self: str, times: num) -> str {
+    private out: str = "";
+    for (i, times) { out = out + self; }
+    return out;
+}
+
+public proc reverse(self: str) -> str {
+    private out: str = "";
+    for (c, self) { out = c + out; }
+    return out;
+}
+
+# Left-pad to `width` with `fill` (default space): "7".padStart(3, "0") is "007".
+public proc padStart(self: str, width: num, fill: str = " ") -> str {
+    private out: str = self;
+    while (len(out) < width) { out = fill + out; }
+    return out;
+}
+
+public proc padEnd(self: str, width: num, fill: str = " ") -> str {
+    private out: str = self;
+    while (len(out) < width) { out = out + fill; }
+    return out;
+}
+
+# Procedures can't return lists, so split fills `dst` (cleared first).
+public proc split(self: str, sep: str, dst: list<str>) -> void {
+    dst.clear();
+    if (len(sep) == 0) {
+        for (c, self) { dst.add(c); }
+        return;
+    }
+    private start: num = 1;
+    private at: num = indexOf(self, sep);
+    while (at > 0) {
+        dst.add(substring(self, start, at - 1));
+        start = at + len(sep);
+        at = indexOf(self, sep, start);
+    }
+    dst.add(substring(self, start, len(self)));
+}
+
+public proc join(self: list<str>, sep: str) -> str {
+    private out: str = "";
+    for (i, self.length()) {
+        if (i > 1) { out = out + sep; }
+        out = out + self[i];
+    }
+    return out;
+}
